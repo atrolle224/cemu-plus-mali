@@ -151,7 +151,7 @@ bool SupportsLoadingCustomDriver()
 {
 #ifdef __aarch64__
 	std::error_code ec;
-	return fs::exists("/dev/kgsl-3d0", ec);
+	return fs::exists("/dev/kgsl-3d0", ec) || fs::exists("/dev/mali0", ec);
 #else
 	return false;
 #endif
