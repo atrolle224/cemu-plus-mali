@@ -9,6 +9,10 @@ especially dual screen devices like the AYN Thor. On top of everything the origi
 features below. The Android port itself is still early and experimental, so stability and performance are not
 guaranteed.
 
+## Cemu Plus Mali
+
+This build ships Mesa PanVK ([panvk-kbase-android](https://github.com/zenithblue-oss/panvk-kbase-android) v27.0.0, MIT) and selects it on first launch on Mali devices. Pick "System driver" under Graphics > Custom drivers to go back to the stock driver. It installs next to Cemu Plus as "Cemu Plus Mali".
+
 ## What's new in this fork
 
 ### A toolbar instead of black bars

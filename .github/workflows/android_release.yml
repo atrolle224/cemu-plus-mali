@@ -130,6 +130,17 @@ jobs:
             msgunfmt $mo_file -o $po_file || echo "Failed to uncompile message catalog from $mo_file"
           done
 
+      - name: Bundle PanVK driver
+        if: steps.reuse.outputs.found != 'true'
+        env:
+          PANVK_URL: https://github.com/zenithblue-oss/panvk-kbase-android/releases/download/panvk-kbase-v27.0.0/Mesa-PanVK-Android-v27.0.0-521d5e60aa-adrenotools.zip
+          PANVK_SHA256: 6b0dc9679098bdd77add049b1e3a4344b19072fe058fd973705bbc8ed4d73c67
+        run: |
+          out=src/android/app/src/main/assets/bundledDrivers/panvk-kbase.zip
+          mkdir -p "$(dirname "$out")"
+          curl -fsSL -o "$out" "$PANVK_URL"
+          echo "$PANVK_SHA256  $out" | sha256sum -c -
+
       - name: Setup vcpkg binary cache
         if: steps.reuse.outputs.found != 'true'
         uses: ./.github/actions/set-up-vcpkg-binary-cache-action
