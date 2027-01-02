@@ -7,6 +7,8 @@ package info.cemu.cemu.games.list
 import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -60,6 +62,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import info.cemu.cemu.R
+import info.cemu.cemu.common.logs.LOG_FILE_NAME
+import info.cemu.cemu.common.logs.copyLogTo
+import info.cemu.cemu.common.logs.logExportName
 import info.cemu.cemu.common.ui.components.FilledSearchToolbar
 import info.cemu.cemu.common.ui.extensions.showMessage
 import info.cemu.cemu.common.ui.localization.tr
@@ -95,6 +100,16 @@ fun GamesListScreen(
     val context = LocalContext.current
 
     val state = rememberPullToRefreshState()
+
+    val exportLogLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val exported = copyLogTo(context, logFile(), uri)
+            snackbarHostState.showMessage(
+                coroutineScope,
+                if (exported) tr("Log file exported") else tr("Failed to export log file")
+            )
+        }
 
     LaunchedEffect(lifecycleState) {
         if (lifecycleState == Lifecycle.State.RESUMED && gamesListViewModel.gamePathsHaveChanged())
@@ -140,6 +155,16 @@ fun GamesListScreen(
                                     tr("Failed to open log file")
                                 )
                             }
+                        },
+                        exportLogFile = {
+                            if (!logFileExists()) {
+                                snackbarHostState.showMessage(
+                                    coroutineScope,
+                                    tr("Log file doesn't exist")
+                                )
+                                return@GameListToolBarActionsMenu
+                            }
+                            exportLogLauncher.launch(logExportName(logFile().lastModified()) + ".txt")
                         },
                     )
                 },
@@ -389,6 +414,7 @@ private fun GameContextMenu(
 private fun GameListToolBarActionsMenu(
     openCemuFolder: () -> Unit,
     shareLogFile: () -> Unit,
+    exportLogFile: () -> Unit,
     goToSettings: () -> Unit,
     goToTitleManager: () -> Unit,
     goToGraphicPacks: () -> Unit,
@@ -441,16 +467,20 @@ private fun GameListToolBarActionsMenu(
             text = tr("Share log file"),
         )
         DropdownMenuItem(
+            onClick = exportLogFile,
+            text = tr("Export log file"),
+        )
+        DropdownMenuItem(
             onClick = goToAboutCemu,
             text = tr("About Cemu"),
         )
     }
 }
 
-private const val LOG_FILE_NAME = "log.txt"
+private fun logFile(): File = File(NativeActiveSettings.getUserDataPath()).resolve(LOG_FILE_NAME)
 
 private fun logFileExists(): Boolean {
-    return File(NativeActiveSettings.getUserDataPath()).resolve(LOG_FILE_NAME).isFile
+    return logFile().isFile
 }
 
 private fun tryShareLogFile(context: Context): Boolean {

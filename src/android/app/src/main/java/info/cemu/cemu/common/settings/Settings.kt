@@ -40,11 +40,18 @@ data class InputOverlaySettings(
 )
 
 @Serializable
+data class LogExportSettings(
+    val autoExportFolderUri: String? = null,
+    val lastExportedLogTime: Long = 0,
+)
+
+@Serializable
 data class AppSettings(
     val guiSettings: GuiSettings = GuiSettings(),
     val emulationSettings: EmulationSettings = EmulationSettings(),
     val inputOverlaySettings: InputOverlaySettings = InputOverlaySettings(),
     val hotkeySettings: Map<HotkeyAction, HotkeyCombo> = emptyMap(),
+    val logExportSettings: LogExportSettings = LogExportSettings(),
 )
 
 object AppSettingsSerializer : Serializer<AppSettings> {

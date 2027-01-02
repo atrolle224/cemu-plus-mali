@@ -1,9 +1,14 @@
 package info.cemu.cemu.settings.general
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import info.cemu.cemu.common.settings.GamePadPosition
@@ -23,6 +28,16 @@ fun GeneralSettingsScreen(
 
     val emulationSettings by viewModel.emulationSettings.collectAsState()
     val guiSettings by viewModel.guiSettings.collectAsState()
+    val logExportSettings by viewModel.logExportSettings.collectAsState()
+    val logFolderLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+            viewModel.setLogAutoExportFolder(uri.toString())
+        }
 
     ScreenContent(
         appBarText = tr("General settings"),
@@ -60,6 +75,24 @@ fun GeneralSettingsScreen(
                 NativeSettings.ConsoleLanguage.TAIWANESE,
             ),
         )
+
+        val logFolderName = logExportSettings.autoExportFolderUri?.let {
+            DocumentFile.fromTreeUri(context, it.toUri())?.name ?: it
+        }
+        Button(
+            label = tr("Auto-export logs"),
+            description = if (logFolderName == null)
+                tr("Off. Choose a folder to save a copy of every log there, including logs of sessions that crashed")
+            else
+                tr("Saving logs to: {0}", logFolderName),
+            onClick = { logFolderLauncher.launch(null) },
+        )
+        if (logFolderName != null) {
+            Button(
+                label = tr("Turn off auto-export"),
+                onClick = { viewModel.setLogAutoExportFolder(null) },
+            )
+        }
 
         SingleSelection(
             label = tr("GamePad position"),

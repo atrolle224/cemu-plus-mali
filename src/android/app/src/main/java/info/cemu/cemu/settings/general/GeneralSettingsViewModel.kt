@@ -9,6 +9,7 @@ import info.cemu.cemu.common.settings.AppSettingsStore
 import info.cemu.cemu.common.settings.EmulationSettings
 import info.cemu.cemu.common.settings.GamePadPosition
 import info.cemu.cemu.common.settings.GuiSettings
+import info.cemu.cemu.common.settings.LogExportSettings
 import info.cemu.cemu.common.ui.localization.getAvailableLanguages
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -25,6 +26,13 @@ class GeneralSettingsViewModel(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
             EmulationSettings(),
+        )
+
+    val logExportSettings = dataStore.data.map { it.logExportSettings }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            LogExportSettings(),
         )
 
     val guiSettings = dataStore.data.map { it.guiSettings }
@@ -45,6 +53,14 @@ class GeneralSettingsViewModel(
 
         viewModelScope.launch {
             dataStore.updateData { it.copy(guiSettings = it.guiSettings.copy(language = language)) }
+        }
+    }
+
+    fun setLogAutoExportFolder(folderUri: String?) {
+        viewModelScope.launch {
+            dataStore.updateData {
+                it.copy(logExportSettings = it.logExportSettings.copy(autoExportFolderUri = folderUri))
+            }
         }
     }
 

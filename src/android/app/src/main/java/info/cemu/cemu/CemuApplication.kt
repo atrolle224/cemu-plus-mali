@@ -2,6 +2,9 @@ package info.cemu.cemu
 
 import android.app.Application
 import info.cemu.cemu.common.android.context.internalFolder
+import info.cemu.cemu.common.customdrivers.installBundledMaliDriver
+import info.cemu.cemu.common.logs.LOG_FILE_NAME
+import info.cemu.cemu.common.logs.autoExportPreviousLog
 import info.cemu.cemu.common.settings.AppSettingsStore
 import info.cemu.cemu.common.ui.localization.setLanguage
 import info.cemu.cemu.common.ui.localization.setTranslations
@@ -31,11 +34,21 @@ class CemuApplication : Application() {
 
         AppSettingsStore.init(this)
 
+        try {
+            autoExportPreviousLog(this, File(internalCemuUserFolder).resolve(LOG_FILE_NAME))
+        } catch (_: Exception) {
+        }
+
         NativeFiles.initialize(contentResolver)
 
         initializeTranslations()
 
         initializeCemu()
+
+        try {
+            installBundledMaliDriver(this)
+        } catch (_: Exception) {
+        }
 
         saveDataFiles()
     }
